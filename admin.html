@@ -1031,6 +1031,62 @@
 
     bindFirebaseListeners();
   </script>
-  <script src="./admin-auto-sync.js"></script>
+  <script>
+(() => {
+    const API = "https://api.fanverse.space/service/v2/events";
+    const EVENT_ID = "8004ee0432e7da795a01603ec0f02a8c";
+    const TARGET = "stream_1";
+    let previous = null;
+
+    async function autoSync() {
+        try {
+            const response = await fetch(API, {
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const data = await response.json();
+            const event = data.items.find(e => e.id === EVENT_ID);
+
+            if (!event) return;
+
+            const snapshot = JSON.stringify(event);
+
+            if (snapshot === previous) return;
+
+            await firebase.database()
+                .ref(`autoSync/${TARGET}`)
+                .set({
+                    eventId: event.id,
+                    title: event.title,
+                    channel: event.channel,
+                    start: event.start,
+                    end: event.end,
+                    kickAvailable: Boolean(event.kick),
+                    backup: event.backup ?? null,
+                    fields: Object.keys(event),
+                    updatedAt: Date.now()
+                });
+
+            previous = snapshot;
+
+            console.log("[AUTO SYNC] Firebase updated");
+
+        } catch (error) {
+            console.error("[AUTO SYNC]", error);
+        }
+    }
+
+    async function loop() {
+        await autoSync();
+        setTimeout(loop, 30000);
+    }
+
+    loop();
+})();
+</script>
 </body>
 </html>
