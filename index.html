@@ -963,7 +963,10 @@
      * Website 1: "stream_1" | Website 2: "stream_2" | ... | Website 7: "stream_7"
      * ============================================================================
      */
-    const SITE_ID = "stream_1";
+    const testChannel = new URLSearchParams(location.search).get("dummy");
+    const IS_DUMMY = /^stream_[1-7]$/.test(testChannel || "");
+    const SITE_ID = IS_DUMMY ? testChannel : "stream_1";
+    const STREAM_ROOT = IS_DUMMY ? `autoSyncDummy/${SITE_ID}` : `streams/${SITE_ID}`;
 
     const firebaseConfig = {
       apiKey: "AIzaSyB_H27U5OYilSY9QCHQhUSYlE5nXvzJNMk",
@@ -979,12 +982,19 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    const streamRef = db.ref(`streams/${SITE_ID}/config`);
-    const viewersRef = db.ref(`streams/${SITE_ID}/viewers`);
-    const chatRef = db.ref(`streams/${SITE_ID}/chat`);
+    const streamRef = db.ref(`${STREAM_ROOT}/config`);
+    const viewersRef = db.ref(`${STREAM_ROOT}/viewers`);
+    const chatRef = db.ref(`${STREAM_ROOT}/chat`);
 
     const videoBoxEl = document.getElementById("video-box");
     const videoEl = document.getElementById("video-player");
+    if (IS_DUMMY) {
+      videoEl.loop = true;
+      const testBanner = document.createElement("div");
+      testBanner.textContent = `MODE TES • ${SITE_ID} • Bukan siaran asli`;
+      testBanner.style.cssText = "padding:10px;text-align:center;background:#453374;color:white;font-size:13px;font-weight:700;";
+      document.body.prepend(testBanner);
+    }
     const ytContainerEl = document.getElementById("yt-api-container");
     const iframeEl = document.getElementById("iframe-player");
     const shieldEl = document.getElementById("player-shield");
@@ -1142,7 +1152,7 @@
       showNotice("Menghubungkan siaran layar langsung...");
 
       const sid = sessionId || "default_session";
-      const peersListRef = db.ref(`streams/${SITE_ID}/webrtc/${sid}/peers`);
+      const peersListRef = db.ref(`${STREAM_ROOT}/webrtc/${sid}/peers`);
       rtcPeerRef = peersListRef.push();
       rtcViewerId = rtcPeerRef.key;
       rtcPeerRef.onDisconnect().remove();
